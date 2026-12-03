@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Prepara el proyecto Flutter para compilar en Android (lo usa GitHub Actions).
+# 1) Genera la carpeta android/ con `flutter create` sin tocar lib/ ni pubspec.yaml.
+# 2) Agrega las dependencias en sus versiones estables vigentes.
+# 3) Aplica la configuración de seguridad de Android.
+set -euo pipefail
+
+flutter create --org mx.eecp --project-name geb_movil --platforms android .
+rm -f test/widget_test.dart
+
+flutter pub add firebase_core firebase_auth cloud_firestore go_router local_auth
+
+python3 - <<'PY'
+import pathlib, re
+
+# local_auth necesita FlutterFragmentActivity.
+for p in pathlib.Path("android/app/src/main").rglob("MainActivity.kt"):
+    t = p.read_text()
+    t = t.replace("import io.flutter.embedding.android.FlutterActivity",
+                  "import io.flutter.embedding.android.FlutterFragmentActivity")
+    t = re.sub(r"class MainActivity\s*:\s*FlutterActivity\(\)", "class MainActivity : FlutterFragmentActivity()", t)
+    p.write_text(t)
+
+# SDK mínimo 24 (Android 7.0), requerido por local_auth.
+g = pathlib.Path("android/app/build.gradle.kts")
+t = g.read_text()
+t = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 24", t)
+g.write_text(t)
+
+# Manifiesto: permiso de biometría, sin respaldo de datos ni tráfico en claro.
+m = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+t = m.read_text()
+if "USE_BIOMETRIC" not in t:
+    t = t.replace("<application", '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <application', 1)
+t = re.sub(r'android:label="[^"]*"', 'android:label="GEB Móvil"', t, count=1)
+t = t.replace("<application", '<application\n        android:allowBackup="false"\n        android:usesCleartextTraffic="false"', 1)
+m.write_text(t)
+PY
+
+grep -n "FlutterFragmentActivity" -r android/app/src/main
+grep -n "minSdk" android/app/build.gradle.kts
+grep -n -E "USE_BIOMETRIC|allowBackup|usesCleartextTraffic|android:label" android/app/src/main/AndroidManifest.xml
