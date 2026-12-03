@@ -1,0 +1,26 @@
+name: geb_movil
+description: "GEB Móvil: gestión de excepciones biométricas (Proyecto integrador, Soluciones de programación móvil, UVM)."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.0
+
+# Las dependencias se agregan en la compilación con `flutter pub add`
+# (ver .github/workflows/build.yml) para resolver las versiones estables vigentes:
+# firebase_core, firebase_auth, cloud_firestore, go_router, local_auth.
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_driver:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
