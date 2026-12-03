@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   FLUTTER_CHANNEL: stable
 
@@ -37,10 +41,15 @@ jobs:
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
         run: |
+          export GEB_KEYSTORE="$RUNNER_TEMP/geb-release.jks"
+          export GEB_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$GEB_KEYSTORE" -alias geb -keyalg RSA -keysize 3072 -validity 3650 \
+            -storepass "$GEB_KEYSTORE_PASSWORD" -keypass "$GEB_KEYSTORE_PASSWORD" -dname "CN=GEB Movil, O=EECP, C=MX"
           flutter build apk --release --obfuscate --split-debug-info=build/simbolos \
             --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY"
           cp build/app/outputs/flutter-apk/app-release.apk GEB-Movil.apk
           sha256sum GEB-Movil.apk | tee GEB-Movil.apk.sha256
+          keytool -printcert -jarfile GEB-Movil.apk | head -5
       - uses: actions/upload-artifact@v4
         with:
           name: apk
@@ -145,7 +154,7 @@ jobs:
           name: GEB Móvil v1.0.${{ github.run_number }}
           body: |
             APK de Android de GEB Móvil (compilación ${{ github.run_number }}), con sus evidencias:
-            - `GEB-Movil.apk`: instalar en Android 7.0 o superior permitiendo orígenes desconocidos (huella SHA-256 en `GEB-Movil.apk.sha256`).
+            - `GEB-Movil.apk`: instalar en Android 10 o superior permitiendo orígenes desconocidos (huella SHA-256 en `GEB-Movil.apk.sha256`).
             - `capturas-app.zip`: capturas de la prueba de extremo a extremo en emulador Android 14.
             - `reporte-mobsf.zip`: análisis estático de seguridad del APK con MobSF (JSON, PDF y resumen).
             - `reporte-reglas.zip`: pruebas dinámicas de seguridad contra las reglas de Firestore.
