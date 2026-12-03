@@ -1,6 +1,6 @@
 # GEB Móvil
 
-Aplicación Android para registrar, dar seguimiento y resolver **excepciones biométricas**. Es la etapa 3 del Proyecto integrador de la materia *Soluciones de programación móvil* (UVM, 2026), alumno Eduardo Esteban Casarrubias Perea.
+Aplicación Android para registrar, dar seguimiento y resolver **excepciones biométricas**. Es la etapa 3 del Proyecto integrador de la materia *Soluciones de programación móvil* (UVM, 2026).
 
 > Todos los datos son ficticios. La app guarda solo folios; nunca nombres ni plantillas biométricas del trabajador.
 
