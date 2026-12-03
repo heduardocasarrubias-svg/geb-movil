@@ -21,10 +21,28 @@ for p in pathlib.Path("android/app/src/main").rglob("MainActivity.kt"):
     t = re.sub(r"class MainActivity\s*:\s*FlutterActivity\(\)", "class MainActivity : FlutterFragmentActivity()", t)
     p.write_text(t)
 
-# SDK mínimo 24 (Android 7.0), requerido por local_auth.
+# SDK mínimo 29 (Android 10): versiones anteriores ya no reciben parches de seguridad.
 g = pathlib.Path("android/app/build.gradle.kts")
 t = g.read_text()
-t = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 24", t)
+t = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 29", t)
+# Firma de release con un certificado propio (no el de depuración) cuando hay almacén de claves.
+firma = """    signingConfigs {
+        create("release") {
+            val almacen = System.getenv("GEB_KEYSTORE")
+            if (almacen != null) {
+                storeFile = file(almacen)
+                storePassword = System.getenv("GEB_KEYSTORE_PASSWORD")
+                keyAlias = "geb"
+                keyPassword = System.getenv("GEB_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {"""
+t = t.replace("    buildTypes {", firma, 1)
+t = re.sub(r'signingConfig = signingConfigs\.getByName\("debug"\)',
+           'signingConfig = if (System.getenv("GEB_KEYSTORE") != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")',
+           t, count=1)
 g.write_text(t)
 
 # Manifiesto: permiso de biometría, sin respaldo de datos ni tráfico en claro.
@@ -38,5 +56,5 @@ m.write_text(t)
 PY
 
 grep -n "FlutterFragmentActivity" -r android/app/src/main
-grep -n "minSdk" android/app/build.gradle.kts
+grep -n -E "minSdk|signingConfig|GEB_KEYSTORE" android/app/build.gradle.kts
 grep -n -E "USE_BIOMETRIC|allowBackup|usesCleartextTraffic|android:label" android/app/src/main/AndroidManifest.xml
