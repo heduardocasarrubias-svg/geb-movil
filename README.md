@@ -48,7 +48,7 @@ scripts/                     preparación, MobSF y pruebas de reglas
 
 ## Descargar el APK
 
-En **Releases** está el `GEB-Movil.apk` de la última compilación (Android 7.0 o superior). Para instalarlo hay que permitir la instalación desde orígenes desconocidos.
+En **Releases** está el `GEB-Movil.apk` de la última compilación (Android 10 o superior). Para instalarlo hay que permitir la instalación desde orígenes desconocidos.
 
 ## Compilar localmente
 
