@@ -85,7 +85,7 @@ class Caso {
       creadoEn: (d['creadoEn'] as Timestamp?)?.toDate() ?? DateTime.now(),
       actualizadoEn: (d['actualizadoEn'] as Timestamp?)?.toDate() ?? DateTime.now(),
       historial: ((d['historial'] as List?) ?? [])
-          .whereType<Map>()
+          .whereType<Map<dynamic, dynamic>>()
           .map((m) => Movimiento.deMapa(Map<String, dynamic>.from(m)))
           .toList(),
     );
