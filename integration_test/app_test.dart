@@ -1,5 +1,6 @@
 // Prueba funcional y dinámica de extremo a extremo en un emulador Android.
 // Recorre el CRUD completo contra Firebase real y toma capturas de pantalla.
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -47,7 +48,7 @@ void main() {
   }
 
   testWidgets('CRUD de casos de GEB Móvil', (tester) async {
-    app.main();
+    unawaited(app.main());
     if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
 
     // 1. Sin sesión, cualquier ruta lleva a Inicio de sesión.
