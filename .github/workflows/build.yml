@@ -49,18 +49,6 @@ jobs:
             GEB-Movil.apk.sha256
             flutter_analyze.txt
             flutter_test.txt
-      - name: Publicar versión con el APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: GEB Móvil v1.0.${{ github.run_number }}
-          body: |
-            APK de Android de GEB Móvil (compilación ${{ github.run_number }}).
-            Instálalo en un teléfono Android 7.0 o superior permitiendo "orígenes desconocidos".
-            Huella SHA-256 en GEB-Movil.apk.sha256.
-          files: |
-            GEB-Movil.apk
-            GEB-Movil.apk.sha256
 
   mobsf:
     name: Pruebas estáticas de seguridad (MobSF)
@@ -132,3 +120,34 @@ jobs:
         with:
           name: capturas-app
           path: capturas/
+
+  publicar:
+    name: Publicar versión (APK, capturas y reportes)
+    needs: [compilar, mobsf, reglas, e2e]
+    if: ${{ !cancelled() && needs.compilar.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artefactos
+      - name: Empaquetar
+        run: |
+          mkdir -p publicar
+          cp artefactos/apk/GEB-Movil.apk artefactos/apk/GEB-Movil.apk.sha256 publicar/
+          cp artefactos/apk/flutter_analyze.txt artefactos/apk/flutter_test.txt publicar/
+          for a in capturas-app reporte-mobsf reporte-reglas; do
+            if [ -d "artefactos/$a" ]; then (cd artefactos && zip -r "../publicar/$a.zip" "$a"); fi
+          done
+          ls -la publicar
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: GEB Móvil v1.0.${{ github.run_number }}
+          body: |
+            APK de Android de GEB Móvil (compilación ${{ github.run_number }}), con sus evidencias:
+            - `GEB-Movil.apk`: instalar en Android 7.0 o superior permitiendo orígenes desconocidos (huella SHA-256 en `GEB-Movil.apk.sha256`).
+            - `capturas-app.zip`: capturas de la prueba de extremo a extremo en emulador Android 14.
+            - `reporte-mobsf.zip`: análisis estático de seguridad del APK con MobSF (JSON, PDF y resumen).
+            - `reporte-reglas.zip`: pruebas dinámicas de seguridad contra las reglas de Firestore.
+            - `flutter_analyze.txt` y `flutter_test.txt`: análisis estático del código y pruebas unitarias.
+          files: publicar/*
